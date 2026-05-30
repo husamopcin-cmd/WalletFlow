@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WalletFlow // Kişisel Finans & Döviz Analiz Paneli</title>
+    <meta name="description" content="WalletFlow, cURL Döviz kuru API entegrasyonu ve Chart.js grafikleri ile donatılmış premium bir harcama takip uygulamasıdır.">
+    <!-- Google Fonts - Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-wallet"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>Wallet<span>Flow</span></h1>
+                    <p class="subtitle">Döviz Entegrasyonlu Harcama Analiz Paneli</p>
+                </div>
+            </div>
+
+            <!-- Exchange Rates Live Display -->
+            <div class="rates-display" id="ratesDisplay">
+                <div class="rate-card">
+                    <span class="rate-label">USD / TRY</span>
+                    <span class="rate-val" id="usdRate">32.50 ₺</span>
+                </div>
+                <div class="rate-card">
+                    <span class="rate-label">EUR / TRY</span>
+                    <span class="rate-val" id="eurRate">35.00 ₺</span>
+                </div>
+                <div class="rate-update-dot" title="Kurlar canlı güncellenir"></div>
+            </div>
+        </header>
+
+        <!-- Financial Summary Cards -->
+        <section class="summary-section">
+            <!-- Balance Card -->
+            <div class="summary-card balance-card">
+                <div class="card-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+                <div class="card-info">
+                    <span class="card-label">Net Bakiye (TRY)</span>
+                    <h2 id="totalBalance">0.00 ₺</h2>
+                </div>
+            </div>
+            <!-- Income Card -->
+            <div class="summary-card income-card">
+                <div class="card-icon"><i class="fa-solid fa-circle-arrow-up"></i></div>
+                <div class="card-info">
+                    <span class="card-label">Toplam Gelir</span>
+                    <h2 id="totalIncome">0.00 ₺</h2>
+                </div>
+            </div>
+            <!-- Expense Card -->
+            <div class="summary-card expense-card">
+                <div class="card-icon"><i class="fa-solid fa-circle-arrow-down"></i></div>
+                <div class="card-info">
+                    <span class="card-label">Toplam Gider</span>
+                    <h2 id="totalExpense">0.00 ₺</h2>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Dashboard Content -->
+        <main class="dashboard-grid">
+            <!-- LEFT COLUMN: Forms and Charts -->
+            <section class="left-panel">
+                <!-- Form Card -->
+                <div class="panel-card form-card-wrapper">
+                    <h3><i class="fa-solid fa-plus-minus"></i> Yeni İşlem Ekle</h3>
+                    <form id="transactionForm">
+                        <div class="form-row-type">
+                            <label class="type-btn active" id="typeExpenseBtn">
+                                <input type="radio" name="type" value="expense" checked style="display: none;">
+                                <i class="fa-solid fa-arrow-trend-down"></i> Gider
+                            </label>
+                            <label class="type-btn" id="typeIncomeBtn">
+                                <input type="radio" name="type" value="income" style="display: none;">
+                                <i class="fa-solid fa-arrow-trend-up"></i> Gelir
+                            </label>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="categoryInput">Kategori <span class="required">*</span></label>
+                                <select id="categoryInput" required>
+                                    <!-- Options will dynamically adapt based on type -->
+                                    <option value="" disabled selected>Kategori Seçin</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="currencyInput">Para Birimi</label>
+                                <select id="currencyInput">
+                                    <option value="TRY" selected>TRY (₺)</option>
+                                    <option value="USD">USD ($)</option>
+                                    <option value="EUR">EUR (€)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="amountInput">Tutar <span class="required">*</span></label>
+                                <input type="number" id="amountInput" step="0.01" min="0.01" placeholder="0.00" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="dateInput">İşlem Tarihi <span class="required">*</span></label>
+                                <input type="date" id="dateInput" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="descInput">Açıklama</label>
+                            <input type="text" id="descInput" placeholder="Kısa açıklama girin..." autocomplete="off">
+                        </div>
+
+                        <button type="submit" class="submit-btn">
+                            <i class="fa-solid fa-check"></i> İşlemi Kaydet
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Analysis Chart Card -->
+                <div class="panel-card chart-card-wrapper">
+                    <h3><i class="fa-solid fa-chart-pie"></i> Gider Dağılımı (TRY)</h3>
+                    <div class="chart-container">
+                        <canvas id="expenseChart"></canvas>
+                        <div class="chart-empty-message" id="chartEmptyMessage" style="display: none;">
+                            <i class="fa-solid fa-chart-line"></i>
+                            <p>Grafik için yeterli gider verisi bulunamadı.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN: Transactions Table -->
+            <section class="right-panel">
+                <div class="panel-card table-card-wrapper">
+                    <div class="table-header">
+                        <h3><i class="fa-solid fa-list-check"></i> Hesap Hareketleri</h3>
+                        <span class="transaction-badge" id="transactionBadge">0 İşlem</span>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="transactions-table">
+                            <thead>
+                                <tr>
+                                    <th>İşlem / Kategori</th>
+                                    <th>Açıklama</th>
+                                    <th>Tarih</th>
+                                    <th class="text-right">Tutar</th>
+                                    <th class="text-right">TRY Karşılığı</th>
+                                    <th>İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionTableBody">
+                                <!-- Transaction rows will load here dynamically -->
+                                <tr>
+                                    <td colspan="6" class="table-loading">
+                                        <i class="fa-solid fa-spinner fa-spin"></i> Hareketler yükleniyor...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Application Javascript Logic -->
+    <script src="assets/js/app.js"></script>
+</body>
+</html>
